@@ -26,9 +26,13 @@ from .docs.schemas import (
 class TransactionViewSet(viewsets.ModelViewSet):
     serializer_class = TransactionSerializer
     permission_classes = [IsAuthenticated, IsOwner]
-    filterset_fields = ["island", "type", "category"]
-    # lets the frontend do e.g. ?date__gte=2026-01-01&date__lte=2026-01-31
-    # for a given month's transactions or expense report range
+    filterset_fields = {
+        "island": ["exact"],
+        "type": ["exact"],
+        "category": ["exact"],
+        # Enables ?date__gte=YYYY-MM-DD&date__lte=YYYY-MM-DD used by ExpensesView.
+        "date": ["gte", "lte"],
+    }
     ordering_fields = ["date", "created_at"]
 
     def get_queryset(self):
