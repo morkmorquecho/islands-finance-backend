@@ -10,6 +10,8 @@ from django.conf import settings
 from google.auth.transport import requests as google_requests
 from allauth.socialaccount.providers.oauth2.client import OAuth2Error
 User = get_user_model()
+import logging
+logger = logging.getLogger(__name__)
 
 class CustomFacebookOAuth2Adapter(FacebookOAuth2Adapter):
     """Adaptador profesional con generación de username único garantizado"""
@@ -176,10 +178,16 @@ class GoogleIDTokenAdapter(GoogleOAuth2Adapter):
                 idinfo = id_token.verify_oauth2_token(
                     token,
                     google.auth.transport.requests.Request(),
-                    client_id
+                    client_id,
+                    clock_skew_in_seconds=5,
                 )
                 return idinfo
-            except ValueError:
+            except ValueError as error:
+                logger.warning(
+                    "Google ID token rechazado para client_id=%s: %s",
+                    client_id,
+                    error,
+                )
                 continue
         
         raise ValueError("Token no válido para ningún client_id registrado")
