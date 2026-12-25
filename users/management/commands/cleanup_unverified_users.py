@@ -23,6 +23,8 @@ class Command(BaseCommand):
         unverified_users = User.objects.filter(
             is_active=False,
             last_login__isnull=True,
+            # Con tokens emitidos ya inició sesión: fue desactivada, no está sin confirmar
+            outstandingtoken__isnull=True,
             date_joined__lt=expiration_date
         )
         

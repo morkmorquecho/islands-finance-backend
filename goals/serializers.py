@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from portfolio.models import Island
@@ -25,6 +27,11 @@ class GoalSerializer(serializers.ModelSerializer):
             "start_date", "active", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+        extra_kwargs = {
+            "target_amount": {"min_value": Decimal("0.01")},
+            # 0 would never advance to the next period (see goals/services.py)
+            "frequency_days": {"min_value": 1},
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -56,7 +63,8 @@ class GoalCompletionMarkSerializer(serializers.Serializer):
         required=False, allow_null=True,
     )
     actual_amount = serializers.DecimalField(
-        max_digits=18, decimal_places=2, required=False, allow_null=True
+        max_digits=18, decimal_places=2, required=False, allow_null=True,
+        min_value=Decimal("0.01"),
     )
 
     def __init__(self, *args, **kwargs):

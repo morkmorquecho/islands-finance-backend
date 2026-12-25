@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
@@ -16,6 +18,13 @@ class TransactionSerializer(serializers.ModelSerializer):
             "category", "note", "created_at", "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+        # The direction of the money comes from `type`, never from the sign:
+        # a negative withdrawal would increase the balance.
+        extra_kwargs = {
+            "amount": {"min_value": Decimal("0.01")},
+            "quantity": {"min_value": Decimal("0.00000001")},
+            "price_at_tx": {"min_value": Decimal("0")},
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

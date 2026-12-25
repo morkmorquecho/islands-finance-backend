@@ -14,6 +14,11 @@ def sync_completions(goal: Goal, as_of=None) -> list[GoalCompletion]:
     """
     as_of = as_of or timezone.localdate()
 
+    if goal.frequency_days < 1:
+        # Saved before the serializer rejected 0: it has no periods to walk,
+        # and adding 0 days below would loop forever.
+        return list(goal.completions.order_by("expected_date"))
+
     existing_dates = set(
         goal.completions.values_list("expected_date", flat=True)
     )
