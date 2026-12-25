@@ -3,10 +3,13 @@ Clases base que TODAS las vistas de autenticación heredarán.
 Esto garantiza comportamiento consistente.
 """
 import json
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
+from auth.services import UsersRegisterService
 from config.throttling import SensitiveOperationThrottle
+from core.responses.messages import AuthMessages
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.utils import timezone
 from datetime import timedelta
@@ -100,6 +103,21 @@ class BaseOAuthView(BaseAuthenticationView):
     Clase base específica para vistas OAuth.
     Extiende BaseAuthenticationView con funcionalidad OAuth.
     """
+
+    def login(self):
+        """Rechaza cuentas inactivas antes de emitir tokens o registrar el acceso.
+
+        Sus tokens no servirían, y el rastro del acceso haría pasar una cuenta
+        sin confirmar por una desactivada (ver is_pending_confirmation).
+        """
+        user = self.serializer.validated_data['user']
+        if not user.is_active:
+            pending = UsersRegisterService.is_pending_confirmation(user)
+            raise AuthenticationFailed(
+                AuthMessages.ACCOUNT_CONFIRMATION_REQUIRED if pending
+                else AuthMessages.CREDENTIALS_INVALID
+            )
+        super().login()
 
     def verify_email_from_provider(self, user):
         """

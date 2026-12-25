@@ -1,6 +1,7 @@
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.db import transaction as db_transaction
@@ -73,6 +74,9 @@ class GoalViewSet(viewsets.ModelViewSet):
  
         tx = data.get("transaction")
         amount = data.get("actual_amount") or goal.target_amount
+        if amount <= 0:
+            # Goal saved before the serializer rejected non-positive targets
+            raise ValidationError({"actual_amount": "Must be greater than 0."})
  
         with db_transaction.atomic():
             if tx is None:

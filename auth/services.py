@@ -159,6 +159,20 @@ class UsersRegisterService:
         token = UsersRegisterService.generate_email_token(user, new_email)
         return f"{FRONTEND_URL}/auth/email/verify?token={token}"
 
+    @staticmethod
+    def is_pending_confirmation(user) -> bool:
+        """True si la cuenta está inactiva porque nunca confirmó su correo.
+
+        Una cuenta inactiva que ya inició sesión alguna vez fue desactivada por
+        un administrador y no debe poder reactivarse sola. Los tokens emitidos
+        cubren los accesos anteriores a que se guardara `last_login`.
+        """
+        return (
+            not user.is_active
+            and user.last_login is None
+            and not user.outstandingtoken_set.exists()
+        )
+
 
 class ChangePasswordService:
 
@@ -205,7 +219,7 @@ class LoginService:
         if user.is_active or not user.check_password(password):
             return None
 
-        if user.last_login is None:
+        if UsersRegisterService.is_pending_confirmation(user):
             confirm_url = UsersRegisterService.get_confirmation_url(user)
             AccountConfirmationEmail.send_email(
                 to_email=user.email,

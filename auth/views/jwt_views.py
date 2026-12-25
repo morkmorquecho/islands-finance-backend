@@ -9,6 +9,7 @@ from rest_framework_simplejwt.views import (
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.models import update_last_login
 from auth.base import BaseAuthenticationView, BaseJWTView
 from auth.docs.schemas import LOGIN_SCHEMA, LOGOUT, TOKEN_REFRESH, TOKEN_VERIFY
 from auth.serializers import CustomTokenObtainPairSerializer, LoginSerializer
@@ -72,6 +73,7 @@ class LoginView(BaseJWTView, GenericAPIView):
                 code=ErrorCodes.AUTHENTICATION_FAILED,
             )
 
+        update_last_login(None, user)
         response_data = self.generate_token_response(user)
         self.log_auth_event('jwt_login_success', user=user, method='username_email')
         return Response(response_data, status=status.HTTP_200_OK)

@@ -82,6 +82,13 @@ class ResendTokenAPIView(LoggerMixin, CreateAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        if not UsersRegisterService.is_pending_confirmation(user):
+            # Cuenta desactivada por un administrador: misma respuesta que un correo inexistente
+            return Response(
+                {"message": UserMessages.EMAIL_SENT_IF_EXISTS},
+                status=status.HTTP_200_OK
+            )
+
         confirm_url = UsersRegisterService.get_confirmation_url(user)
 
         AccountConfirmationEmail.send_email(
@@ -134,6 +141,12 @@ class VerifyEmailAPIView(LoggerMixin, APIView):
                 return Response(
                     {"message": UserMessages.USER_ALREADY_VERIFIED},
                     status=status.HTTP_200_OK
+                )
+
+            if not UsersRegisterService.is_pending_confirmation(user):
+                return Response(
+                    {"error": AuthMessages.TOKEN_INVALID_OR_EXPIRED},
+                    status=status.HTTP_400_BAD_REQUEST
                 )
 
             user.is_active = True
